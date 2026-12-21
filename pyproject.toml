@@ -1,0 +1,50 @@
+[project]
+name = "jarsnitch"
+version = "0.1.0"
+description = "Static-first malware-triage scanner for untrusted Minecraft mod .jar files."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+# YARA support is optional. Without it, JarSnitch skips the YARA stage gracefully.
+yara = ["yara-python>=4.3"]
+
+[project.scripts]
+jarsnitch = "jarsnitch.cli:main"
+
+[dependency-groups]
+dev = [{ include-group = "lint" }, { include-group = "test" }]
+lint = ["ruff", "ty"]
+test = ["pytest", "pytest-cov"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Ship the bundled YARA rules (non-.py files under the package) inside the wheel.
+source-include = ["src/jarsnitch/rules/*.yar"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # pydocstyle: docstrings are used where they help, not enforced everywhere
+    "COM812",  # conflicts with ruff format
+    "ISC001",  # conflicts with ruff format
+    "CPY001",  # no per-file copyright headers
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/jarsnitch/cli.py" = ["T201"]  # the CLI prints its report by design
+"tests/**" = ["S101", "S105", "S106", "PLR2004", "INP001", "ANN001", "ANN201", "PLC0415", "TC001", "TC002", "TC003"]
+
+[tool.pytest.ini_options]
+addopts = ["--cov=jarsnitch", "--cov-report=term-missing"]
+
+[tool.ty.environment]
+python-version = "3.11"
